@@ -149,11 +149,48 @@ button#logoutBtn {
 }
 
 #imagePreview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.file-drop-zone {
     display: block;
-    width: min(100%, 320px);
+    padding: 20px;
+    border: 2px dashed #c9b29d;
     border-radius: 18px;
+    background: #fff;
+    text-align: center;
+    cursor: pointer;
+}
+
+.file-drop-zone.is-dragging {
+    border-color: #8a6e57;
+    background: #f5ece3;
+}
+
+.image-preview-card {
+    min-width: 0;
+    padding: 8px;
     border: 1px solid #e3d6ca;
-    margin-top: 12px;
+    border-radius: 14px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+
+.image-preview-card img {
+    display: block;
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.image-preview-card span {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.8rem;
 }
 
 @media (max-width: 720px) {
@@ -270,10 +307,16 @@ Ajouter une photo
 
 
 
-<input
-type="file"
-id="photoFile"
-accept="image/*">
+<label id="fileDropZone" class="file-drop-zone" for="photoFile">
+    Dépose tes images ici ou clique pour les choisir.
+    <input
+    type="file"
+    id="photoFile"
+    accept="image/*"
+    multiple>
+</label>
+
+<p id="selectedFileCount" aria-live="polite"></p>
 
 
 
@@ -281,15 +324,7 @@ accept="image/*">
 
 
 
-<img 
-id="imagePreview"
-src=""
-style="
-display:none;
-width:250px;
-margin:15px;
-border-radius:15px;
-">
+<div id="imagePreview"></div>
 
 
 
@@ -354,6 +389,9 @@ Entreprise
 Amis
 </option>
 
+<option value="studio">
+Studio
+</option>
 
 </select>
 
@@ -367,7 +405,7 @@ Amis
 
 <button id="uploadBtn">
 
-Publier la photo
+Publier les photos
 
 </button>
 
@@ -398,6 +436,8 @@ Publier la photo
 <h3>
 Gérer une galerie
 </h3>
+
+<p>Utilise les flèches pour choisir l'ordre d'affichage. Les formats portrait et paysage peuvent être mélangés.</p>
 
 
 
@@ -444,6 +484,9 @@ Entreprise
 Amis
 </option>
 
+<option value="studio">
+Studio
+</option>
 
 </select>
 

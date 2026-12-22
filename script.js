@@ -11,31 +11,10 @@ function updateDots() {
 document.addEventListener("DOMContentLoaded", () => {
     dots = document.querySelectorAll(".dot");
     const galleryImages = document.querySelectorAll(".gallery-item img");
-    const orientationGalleries = document.querySelectorAll(".portraits-grid, .category-grid");
     const galleryModal = document.getElementById("gallery-modal");
     const galleryModalImage = document.getElementById("gallery-modal-image");
     const galleryModalClose = document.querySelector(".gallery-modal-close");
     const carouselMenus = document.querySelectorAll(".carousel-menu");
-
-    const updateImageOrientation = (image) => {
-        const card = image.closest(".portrait-card, .category-card");
-        if (!card || !image.naturalWidth || !image.naturalHeight) return;
-
-        card.classList.toggle("is-portrait", image.naturalHeight > image.naturalWidth);
-        card.classList.toggle("is-landscape", image.naturalWidth >= image.naturalHeight);
-    };
-
-    orientationGalleries.forEach((gallery) => {
-        const updateImages = () => {
-            gallery.querySelectorAll("img").forEach((image) => {
-                updateImageOrientation(image);
-                image.addEventListener("load", () => updateImageOrientation(image), { once: true });
-            });
-        };
-
-        updateImages();
-        new MutationObserver(updateImages).observe(gallery, { childList: true });
-    });
 
     carouselMenus.forEach((menu) => {
         const parent = menu.parentElement;

@@ -96,6 +96,13 @@ const uploadMessage = document.getElementById("uploadMessage");
 
 const imagePreview = document.getElementById("imagePreview");
 
+const fileDropZone = document.getElementById("fileDropZone");
+
+const selectedFileCount = document.getElementById("selectedFileCount");
+
+let selectedFiles = [];
+let previewUrls = [];
+
 
 
 
@@ -120,30 +127,61 @@ const previewGallery = document.getElementById("previewGallery");
 // APERCU IMAGE AVANT UPLOAD
 
 
-photoFile.addEventListener("change",()=>{
+function afficherApercuFichiers(files) {
+    previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    previewUrls = [];
+    imagePreview.replaceChildren();
+    selectedFiles = Array.from(files);
 
+    selectedFiles.forEach((file) => {
+        const card = document.createElement("div");
+        card.className = "image-preview-card";
 
-const file = photoFile.files[0];
+        if (file.type.startsWith("image/")) {
+            const image = document.createElement("img");
+            const url = URL.createObjectURL(file);
+            previewUrls.push(url);
+            image.src = url;
+            image.alt = file.name;
+            card.appendChild(image);
+        }
 
+        const name = document.createElement("span");
+        name.textContent = file.name;
+        card.appendChild(name);
+        imagePreview.appendChild(card);
+    });
 
-if(!file){
-
-imagePreview.style.display="none";
-
-return;
-
+    selectedFileCount.textContent = selectedFiles.length
+        ? `${selectedFiles.length} fichier(s) sélectionné(s)`
+        : "";
 }
 
+function viderSelectionFichiers() {
+    photoFile.value = "";
+    afficherApercuFichiers([]);
+}
 
+photoFile.addEventListener("change", () => {
+    afficherApercuFichiers(photoFile.files);
+});
 
-const url = URL.createObjectURL(file);
+fileDropZone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    fileDropZone.classList.add("is-dragging");
+});
 
+fileDropZone.addEventListener("dragleave", (event) => {
+    if (!fileDropZone.contains(event.relatedTarget)) {
+        fileDropZone.classList.remove("is-dragging");
+    }
+});
 
-imagePreview.src=url;
-
-imagePreview.style.display="block";
-
-
+fileDropZone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    fileDropZone.classList.remove("is-dragging");
+    photoFile.value = "";
+    afficherApercuFichiers(event.dataTransfer.files);
 });
 
 
@@ -311,7 +349,7 @@ value="${photo.titre || ""}"
 
 
 
-<button onclick="monterPhoto(${index})">
+<button onclick="monterPhoto(${index})" aria-label="Monter cette photo dans la galerie" title="Monter cette photo">
 
 ⬆️
 
@@ -320,7 +358,7 @@ value="${photo.titre || ""}"
 
 
 
-<button onclick="descendrePhoto(${index})">
+<button onclick="descendrePhoto(${index})" aria-label="Descendre cette photo dans la galerie" title="Descendre cette photo">
 
 ⬇️
 
@@ -498,162 +536,98 @@ uploadBtn.addEventListener("click",async()=>{
 
 
 
-const file = photoFile.files[0];
+const files = selectedFiles;
 
 
 
-if(!file){
+if(!files.length){
 
 uploadMessage.textContent=
-"Choisis une image.";
+"Choisis au moins une image.";
 
 return;
 
 }
 
+const invalidFiles = files.filter((file) => !file.type.startsWith("image/"));
+if (invalidFiles.length) {
+    uploadMessage.textContent = "Seules les images peuvent être publiées.";
+    return;
+}
 
 
 uploadMessage.textContent=
-"Envoi en cours...";
-
+"Envoi des photos en cours...";
+uploadBtn.disabled = true;
 
 
 
 
 try{
 
-
-
-const formData = new FormData();
-
-
-formData.append(
-"file",
-file
-);
-
-
-
-formData.append(
-"upload_preset",
-"jade_photos"
-);
-
-
-
-
-
-const response = await fetch(
-
-"https://api.cloudinary.com/v1_1/afkcpdrb/image/upload",
-
-{
-
-method:"POST",
-
-body:formData
-
-}
-
-);
-
-
-
-
-
-const data = await response.json();
-
-
-
-
-
 const q = query(
-
-collection(db,"photos"),
-
-where(
-"categorie",
-"==",
-photoCategory.value
-)
-
+    collection(db, "photos"),
+    where("categorie", "==", photoCategory.value)
 );
-
-
-
 const existantes = await getDocs(q);
+let ordre = existantes.size;
+let publiees = 0;
+const erreurs = [];
 
+for (const file of files) {
+    try {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", "jade_photos");
 
+        const response = await fetch(
+            "https://api.cloudinary.com/v1_1/afkcpdrb/image/upload",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+        const data = await response.json();
 
+        if (!response.ok || !data.secure_url) {
+            throw new Error(data.error?.message || "Échec de l'envoi vers Cloudinary.");
+        }
 
-
-await addDoc(
-
-collection(db,"photos"),
-
-{
-
-
-titre:photoTitle.value,
-
-
-categorie:photoCategory.value,
-
-
-url:data.secure_url,
-
-
-ordre:existantes.size + 1,
-
-
-createdAt:Date.now()
-
-
+        await addDoc(collection(db, "photos"), {
+            titre: photoTitle.value,
+            categorie: photoCategory.value,
+            url: data.secure_url,
+            ordre: ordre + 1,
+            createdAt: Date.now()
+        });
+        ordre += 1;
+        publiees += 1;
+    } catch (error) {
+        console.error(`Erreur pour ${file.name}:`, error);
+        erreurs.push(file.name);
+    }
 }
 
-);
-
-
-
-
-
-uploadMessage.textContent=
-"✅ Photo publiée";
-
-
-
-
-
-photoTitle.value="";
-
-photoFile.value="";
-
-imagePreview.style.display="none";
-
-
-
-chargerGalerie();
-
-
-
+if (publiees) {
+    photoTitle.value = "";
+    await chargerGalerie();
 }
 
-
-
-catch(error){
-
-
-console.error(error);
-
-
-uploadMessage.textContent=
-"Erreur pendant l'envoi.";
-
-
+if (erreurs.length) {
+    uploadMessage.textContent =
+        `${publiees} photo(s) publiée(s) sur ${files.length}. Échec pour : ${erreurs.join(", ")}.`;
+} else {
+    uploadMessage.textContent =
+        `✅ ${publiees} photo(s) publiée(s).`;
 }
 
-
-
+viderSelectionFichiers();
+} catch (error) {
+    console.error(error);
+    uploadMessage.textContent = "Erreur pendant la préparation de l'envoi.";
+} finally {
+    uploadBtn.disabled = false;
+}
 });
 
 
