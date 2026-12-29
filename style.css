@@ -1,4 +1,6 @@
-﻿html, body {
+﻿@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@200;300;400;500;700&display=swap');
+
+html, body {
     margin: 0;
     padding: 0;
     background: #f8f6f2;
@@ -92,6 +94,7 @@
 .carousel-menu a {
     color: #fff;
     text-decoration: none;
+    font-family: 'Oswald', sans-serif;
     font-size: clamp(1.2rem, 2vw, 1.25rem);
     font-weight: 700;
     padding: 14px 20px;
